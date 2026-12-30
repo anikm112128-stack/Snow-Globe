@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Snowflake, Sparkles, House, Trees, Sun, Moon, WandSparkles, RotateCcw, Send, ChevronDown, Lightbulb, Gift, CloudSnow } from 'lucide-react';
 import Village from './Village.jsx';
+import HolidayNotes from './HolidayNotes.jsx';
 
 const initialVillage = {
   name: 'Everpine Village',
@@ -185,6 +186,7 @@ export default function App() {
         </div>}
       </aside>
     </section>
+    <HolidayNotes villageName={village.name} selected={selected} />
     <footer className="footer"><span>SNOWGLOBE <span className="footer-star">✳</span> A SMALL PLACE FOR BIG CHRISTMAS FEELINGS</span><span>Built one snowflake at a time.</span></footer>
   </main>;
 }
