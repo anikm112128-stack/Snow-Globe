@@ -17,15 +17,11 @@ export default function HolidayNotes({ villageName, selected }) {
   const [type, setType] = useState('wish');
   const [author, setAuthor] = useState('');
   const [message, setMessage] = useState('');
-  const [notes, setNotes] = useState([]);
+  const [notes, setNotes] = useState(() => { try { const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]'); return Array.isArray(saved) ? saved : []; } catch { return []; } });
   const [sharedNote, setSharedNote] = useState(null);
   const [status, setStatus] = useState('');
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]');
-      if (Array.isArray(saved)) setNotes(saved);
-    } catch { /* Ignore invalid local notes. */ }
     setSharedNote(readSharedNote());
   }, []);
 
