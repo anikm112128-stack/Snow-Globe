@@ -28,7 +28,7 @@ function localVillage(prompt) {
   const count = lower.includes('many') || lower.includes('busy') || lower.includes('market') ? 5 : 3;
   const labels = ['The Bakery', 'The Toy Shop', 'The Cocoa House', 'The Snow Lodge', 'The Bell Cottage'];
   const positions = [[-2.5,-0.8],[0,-1.7],[2.4,-0.6],[-1.4,1.5],[1.6,1.7]];
-  const cats = /\\b(cat|kitten)\\b/i.test(prompt)
+  const cats = /\b(cat|kitten)\b/i.test(prompt)
     ? [{ x: 0.15, z: 2.35, scale: 1, color: '#17191f', label: 'Black cat' }]
     : [];
   return {
@@ -74,8 +74,8 @@ export default function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'The village generator could not connect to the AI service.');
       if (!data.village?.houses?.length) throw new Error('No village returned');
-      const asksForCat = /\\b(cat|kitten)\\b/i.test(prompt);
-      const isAddRequest = /\\b(add|also|include|put|place|bring)\\b/i.test(prompt);
+      const asksForCat = /\b(cat|kitten)\b/i.test(prompt);
+      const isAddRequest = /\b(add|also|include|put|place|bring)\b/i.test(prompt);
       const generatedVillage = {
         ...data.village,
         houses: isAddRequest && village.houses?.length ? village.houses : (data.village.houses || village.houses),
@@ -93,7 +93,7 @@ export default function App() {
       setNotice('Your village has been generated.');
     } catch (error) {
       const generated = localVillage(prompt);
-      if (/\\b(add|also|include|put|place|bring)\\b/i.test(prompt) && village.houses?.length) {
+      if (/\b(add|also|include|put|place|bring)\b/i.test(prompt) && village.houses?.length) {
         generated.houses = village.houses;
         generated.cats = [...(village.cats || []), ...(generated.cats || [])];
       }
