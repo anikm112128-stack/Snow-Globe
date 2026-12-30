@@ -25,13 +25,18 @@ Open the local URL printed by Vite.
 
 ## Enable AI features
 
-The app includes a local prompt-based fallback, so the village builder still works without an API key. To enable richer AI-generated layouts and Frost replies, copy `.env.example` to `.env.local`, add an OpenAI API key, and run the app on Vercel or with a local serverless-functions setup.
+The app includes a local prompt-based fallback, so the village builder remains usable without an API key. To enable AI-generated layouts and live Frost replies, create an Adaption API key and copy `.env.example` to `.env.local`.
 
-For Vercel, add `OPENAI_API_KEY` and optionally `OPENAI_MODEL` in Project Settings → Environment Variables. Do not expose the key in client-side code.
+Set these environment variables:
+
+- `ADAPTION_API_KEY` — your Adaption API key.
+- `ADAPTION_MODEL` — optional model ID. The default is `glm-5.3-flash`; make sure this model is enabled for your key.
+
+For Vercel, add the same variables in Project Settings → Environment Variables, then redeploy so the function receives them. Keep the API key server-side; do not add it to client-side code or commit it to GitHub.
 
 ## Stack
 
 - React + Vite
 - Three.js + React Three Fiber + Drei
-- Vercel serverless function for optional AI requests
+- Vercel serverless function using the Adaption Chat Completions API
 - Lucide icons
