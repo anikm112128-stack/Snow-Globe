@@ -28,11 +28,15 @@ function localVillage(prompt) {
   const count = lower.includes('many') || lower.includes('busy') || lower.includes('market') ? 5 : 3;
   const labels = ['The Bakery', 'The Toy Shop', 'The Cocoa House', 'The Snow Lodge', 'The Bell Cottage'];
   const positions = [[-2.5,-0.8],[0,-1.7],[2.4,-0.6],[-1.4,1.5],[1.6,1.7]];
+  const cats = /\\b(cat|kitten)\\b/i.test(prompt)
+    ? [{ x: 0.15, z: 2.35, scale: 1, color: '#17191f', label: 'Black cat' }]
+    : [];
   return {
     name: name.length > 3 ? name : 'Everpine Village',
     mood: prompt,
     palette,
-    houses: labels.slice(0, count).map((label, i) => ({ x: positions[i][0], z: positions[i][1], scale: i === 1 ? 0.86 : 1, label }))
+    houses: labels.slice(0, count).map((label, i) => ({ x: positions[i][0], z: positions[i][1], scale: i === 1 ? 0.86 : 1, label })),
+    cats
   };
 }
 
@@ -65,17 +69,34 @@ export default function App() {
       const response = await fetch('/api/ai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'generate', prompt })
+        body: JSON.stringify({ action: 'generate', prompt, village })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'The village generator could not connect to the AI service.');
       if (!data.village?.houses?.length) throw new Error('No village returned');
-      setVillage(data.village);
-      setPalette(data.village.palette || palette);
+      const asksForCat = /\\b(cat|kitten)\\b/i.test(prompt);
+      const isAddRequest = /\\b(add|also|include|put|place|bring)\\b/i.test(prompt);
+      const generatedVillage = {
+        ...data.village,
+        houses: isAddRequest && village.houses?.length ? village.houses : (data.village.houses || village.houses),
+        cats: [
+          ...(isAddRequest ? (village.cats || []) : []),
+          ...(data.village.cats || [])
+        ]
+      };
+      if (asksForCat && !generatedVillage.cats.length) {
+        generatedVillage.cats.push({ x: 0.15, z: 2.35, scale: 1, color: '#17191f', label: 'Black cat' });
+      }
+      setVillage(generatedVillage);
+      setPalette(generatedVillage.palette || palette);
       setSelected('');
       setNotice('Your village has been generated.');
     } catch (error) {
       const generated = localVillage(prompt);
+      if (/\\b(add|also|include|put|place|bring)\\b/i.test(prompt) && village.houses?.length) {
+        generated.houses = village.houses;
+        generated.cats = [...(village.cats || []), ...(generated.cats || [])];
+      }
       setVillage(generated);
       setPalette(generated.palette);
       setSelected('');
