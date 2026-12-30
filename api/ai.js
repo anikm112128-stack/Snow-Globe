@@ -23,6 +23,35 @@ export default async function handler(req, res) {
     : 'You are Frost, a friendly and concise Christmas village design companion. Answer the user’s specific question directly with useful, varied advice. Use the current village details when relevant. Do not claim to change the scene yourself. Current village: ' + JSON.stringify({ name: village?.name, mood: village?.mood, houses: village?.houses?.map((house) => house.label) || [] }) + '.';
 
   try {
+    // Model access is tied to each API key, so discover the models this key can use.
+    const modelsResponse = await fetch('https://api.prod.adaptionlabs.ai/api/v1/models?type=hosted', {
+      headers: { Authorization: 'Bearer ' + apiKey }
+    });
+    const modelsData = await modelsResponse.json();
+
+    if (!modelsResponse.ok) {
+      return res.status(502).json({
+        error: 'Could not check the models available to this Adaption API key (HTTP ' + modelsResponse.status + '). Check that the key is valid.'
+      });
+    }
+
+    const availableModels = (modelsData.data || []).map((model) => model.id).filter(Boolean);
+    if (!availableModels.length) {
+      return res.status(502).json({ error: 'Adaption did not list any hosted models for this API key. Check model access in your Adaption account.' });
+    }
+
+    const configuredModel = process.env.ADAPTION_MODEL;
+    const preferredModels = [
+      configuredModel,
+      'glm-5.3-flash',
+      'glm-5.2',
+      'deepseek-v4.1-flash-1017',
+      'qwen3.5-397b',
+      'gemma-4-31b-it',
+      'qwen4-35b-a3b'
+    ].filter(Boolean);
+    const model = preferredModels.find((candidate) => availableModels.includes(candidate)) || availableModels[0];
+
     const response = await fetch('https://api.prod.adaptionlabs.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -30,7 +59,7 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: process.env.ADAPTION_MODEL || 'glm-5.3-flash',
+        model,
         temperature: 0.8,
         ...(action === 'generate' ? { response_format: { type: 'json_object' } } : {}),
         messages: [
@@ -52,21 +81,21 @@ export default async function handler(req, res) {
       const providerMessage = data.error?.message || data.message || '';
       const detail = providerMessage ? ': ' + String(providerMessage).slice(0, 240) : '';
       return res.status(502).json({
-        error: 'Adaption API returned HTTP ' + response.status + detail + '. Check ADAPTION_MODEL and that your API key has access to it.'
+        error: 'Adaption model ' + model + ' returned HTTP ' + response.status + detail
       });
     }
 
-    let content = data.choices?.[0]?.message?.content ?? '';
-    if (Array.isArray(content)) {
-      content = content.map((part) => part.text || '').join('');
+    let answer = data.choices?.[0]?.message?.content ?? '';
+    if (Array.isArray(answer)) {
+      answer = answer.map((part) => part.text || '').join('');
     }
-    if (typeof content !== 'string' || !content.trim()) {
+    if (typeof answer !== 'string' || !answer.trim()) {
       return res.status(502).json({ error: 'Adaption returned an empty answer. Check that the selected model supports chat completions.' });
     }
 
-    if (action === 'chat') return res.status(200).json({ answer: content.trim() });
+    if (action === 'chat') return res.status(200).json({ answer: answer.trim(), model });
 
-    const jsonText = content.trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/, '');
+    const jsonText = answer.trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/, '');
     let villageData;
     try {
       villageData = JSON.parse(jsonText);
@@ -78,12 +107,10 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: 'Adaption returned a village without any houses. Please try again.' });
     }
 
-    return res.status(200).json({ village: villageData });
+    return res.status(200).json({ village: villageData, model });
   } catch (error) {
     return res.status(502).json({
-      error: error?.name === 'AbortError'
-        ? 'Adaption took too long to respond. Please try again.'
-        : 'Could not reach Adaption API from this deployment. Check the Vercel function logs and try again.'
+      error: 'Could not reach Adaption API. Check the Vercel function logs and try again.'
     });
   }
 }
