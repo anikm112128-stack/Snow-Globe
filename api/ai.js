@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   }
 
   const instruction = action === 'generate'
-    ? 'Create a compact 3D Christmas village layout from the user prompt. Return only a JSON object with keys name (string), mood (string), palette (one of classic,candy,alpine,midnight), and houses (array of 3 to 5 objects with x and z numbers between -2.8 and 2.8, scale between 0.8 and 1.2, and label string). Keep houses spaced apart.'
+    ? 'Edit the current 3D Christmas village according to the user request. Preserve existing houses and their positions when the user asks to add something; do not replace an existing village with more houses just because the request mentions a new object. Return only a JSON object with keys name (string), mood (string), palette (one of classic,candy,alpine,midnight), houses (array of 3 to 5 objects with x and z numbers between -2.8 and 2.8, scale between 0.8 and 1.2, and label string), and cats (array of objects with x and z numbers between -3.5 and 3.5, scale between 0.5 and 1.2, color hex string, and label string). If the user asks for a cat, include it in cats, not houses. For a black cat use color #17191f. Keep objects spaced apart. Current village: ' + JSON.stringify(village || {})
     : 'You are Frost, a friendly and concise Christmas village design companion. Answer the user’s specific question directly with useful, varied advice. Use the current village details when relevant. Do not claim to change the scene yourself. Current village: ' + JSON.stringify({ name: village?.name, mood: village?.mood, houses: village?.houses?.map((house) => house.label) || [] }) + '.';
 
   try {
