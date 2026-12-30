@@ -44,6 +44,7 @@ export default function App() {
   const [snowfall, setSnowfall] = useState(true);
   const [night, setNight] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [frostBusy, setFrostBusy] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState([{ role: 'assistant', text: 'Hello! I’m Frost. Tell me the kind of Christmas village you want, or ask me for a decorating idea.' }]);
   const [activeTab, setActiveTab] = useState('build');
@@ -53,7 +54,11 @@ export default function App() {
 
   async function generateVillage(event) {
     event?.preventDefault();
-    if (!prompt.trim()) return;
+    if (!prompt.trim()) {
+      setNotice('Describe your village idea first, then generate it.');
+      document.getElementById('village-prompt')?.focus();
+      return;
+    }
     setBusy(true);
     setNotice('');
     try {
@@ -62,19 +67,19 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'generate', prompt })
       });
-      if (!response.ok) throw new Error('AI service unavailable');
       const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'The village generator could not connect to the AI service.');
       if (!data.village?.houses?.length) throw new Error('No village returned');
       setVillage(data.village);
       setPalette(data.village.palette || palette);
       setSelected('');
       setNotice('Your village has been generated.');
-    } catch {
+    } catch (error) {
       const generated = localVillage(prompt);
       setVillage(generated);
       setPalette(generated.palette);
       setSelected('');
-      setNotice('A village was created from your prompt. Add an AI key to enable richer AI-generated layouts.');
+      setNotice((error?.message || 'AI generation failed.') + ' A basic local layout was created instead.');
     } finally {
       setBusy(false);
     }
@@ -86,6 +91,7 @@ export default function App() {
     if (!question) return;
     setMessages((current) => [...current, { role: 'user', text: question }]);
     setChatInput('');
+    setFrostBusy(true);
     try {
       const response = await fetch('/api/ai', {
         method: 'POST',
@@ -93,10 +99,13 @@ export default function App() {
         body: JSON.stringify({ action: 'chat', message: question, village })
       });
       const data = await response.json();
-      const answer = data.answer || 'Try adding a warm-lit bakery, a little market square, and a few decorated pine trees.';
-      setMessages((current) => [...current, { role: 'assistant', text: answer }]);
-    } catch {
-      setMessages((current) => [...current, { role: 'assistant', text: 'I’d start with warm window lights, a cocoa stand, and a decorated tree near the centre. Keep a little open space so the village feels calm.' }]);
+      if (!response.ok) throw new Error(data.error || 'Frost could not reach the AI service.');
+      if (!data.answer) throw new Error('Frost returned an empty response.');
+      setMessages((current) => [...current, { role: 'assistant', text: data.answer }]);
+    } catch (error) {
+      setMessages((current) => [...current, { role: 'assistant', text: error?.message || 'Frost could not connect. Please try again.' }]);
+    } finally {
+      setFrostBusy(false);
     }
   }
 
@@ -137,7 +146,7 @@ export default function App() {
           <form onSubmit={generateVillage} className="generator-form">
             <label htmlFor="village-prompt">Your village idea</label>
             <textarea id="village-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="A cosy alpine village with a cocoa shop, warm lights and lots of pine trees..." rows={4} />
-            <button className="primary-button" disabled={busy || !prompt.trim()}>{busy ? 'Creating your village…' : <><Sparkles size={16} /> Generate my village</>}</button>
+            <button className="primary-button" disabled={busy}>{busy ? 'Creating your village…' : <><Sparkles size={16} /> Generate my village</>}</button>
           </form>
           {notice && <p className="notice" role="status">{notice}</p>}
           <div className="divider" />
@@ -150,7 +159,7 @@ export default function App() {
         </div> : <div className="frost-content">
           <div className="frost-heading"><div className="frost-avatar"><Snowflake size={22} /></div><div><h3>Frost</h3><p>Your little Christmas companion</p></div><span className="online-label">HERE TO HELP</span></div>
           <div className="chat-messages" aria-live="polite">{messages.map((message, index) => <div className={'chat-message ' + message.role} key={index}><span>{message.role === 'assistant' ? 'F' : 'You'}</span><p>{message.text}</p></div>)}</div>
-          <form className="chat-form" onSubmit={askFrost}><label htmlFor="frost-message">Ask Frost</label><div><input id="frost-message" value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="How should I decorate my village?" /><button aria-label="Send message" disabled={!chatInput.trim()}><Send size={16} /></button></div></form>
+          <form className="chat-form" onSubmit={askFrost}><label htmlFor="frost-message">Ask Frost</label><div><input id="frost-message" disabled={frostBusy} value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="How should I decorate my village?" /><button aria-label="Send message" disabled={frostBusy || !chatInput.trim()}><Send size={16} /></button></div>{frostBusy && <p className="notice" role="status">Frost is thinking…</p>}</form>
           <div className="suggestions"><span>TRY ASKING</span><button onClick={() => setChatInput('Suggest a cosy village layout')}>Cosy layout</button><button onClick={() => setChatInput('What decorations should I add?')}>Decorations</button></div>
         </div>}
       </aside>
