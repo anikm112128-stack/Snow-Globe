@@ -52,6 +52,53 @@ function Tree({ position, size = 1, decorated = true }) {
   </group>;
 }
 
+
+function Cat({ position, scale = 1, color = '#17191f', label, selected, onSelect }) {
+  return <group position={position} scale={scale} onClick={(event) => { event.stopPropagation(); onSelect(label || 'Black cat'); }}>
+    <mesh position={[0, 0.28, 0]} scale={[0.42, 0.27, 0.24]} castShadow>
+      <sphereGeometry args={[1, 16, 12]} />
+      <meshStandardMaterial color={color} roughness={0.72} />
+    </mesh>
+    <mesh position={[0.29, 0.53, 0.02]} scale={[0.23, 0.22, 0.2]} castShadow>
+      <sphereGeometry args={[1, 16, 12]} />
+      <meshStandardMaterial color={color} roughness={0.7} />
+    </mesh>
+    {[-0.13, 0.13].map((x) => <mesh key={x} position={[0.29 + x, 0.76, 0.02]} rotation={[0, 0, x < 0 ? 0.16 : -0.16]}>
+      <coneGeometry args={[0.105, 0.25, 4]} />
+      <meshStandardMaterial color={color} roughness={0.7} />
+    </mesh>)}
+    {[-0.085, 0.085].map((x) => <mesh key={x} position={[0.46 + x, 0.56, 0.19]}>
+      <sphereGeometry args={[0.035, 10, 8]} />
+      <meshStandardMaterial color="#f4ca70" emissive="#d99a37" emissiveIntensity={0.45} />
+    </mesh>)}
+    {[[-0.22, 0.12], [0.02, 0.12], [0.18, 0.12], [0.38, 0.12]].map(([x, z], i) => <mesh key={i} position={[x, 0.12, z]}>
+      <cylinderGeometry args={[0.055, 0.06, 0.2, 8]} />
+      <meshStandardMaterial color={color} />
+    </mesh>)}
+    <mesh position={[-0.42, 0.45, -0.02]} rotation={[0, 0, -0.8]}>
+      <torusGeometry args={[0.24, 0.055, 8, 18, Math.PI * 1.45]} />
+      <meshStandardMaterial color={color} roughness={0.7} />
+    </mesh>
+    {selected && <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <ringGeometry args={[0.65, 0.74, 32]} />
+      <meshBasicMaterial color="#f5c978" />
+    </mesh>}
+  </group>;
+}
+
+function GlassDome() {
+  return <>
+    <mesh position={[0, 0.02, 0]} renderOrder={2}>
+      <sphereGeometry args={[7.25, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2]} />
+      <meshPhysicalMaterial color="#b8e5f0" roughness={0.08} metalness={0.08} transmission={0.88} thickness={0.18} transparent opacity={0.18} side={2} depthWrite={false} />
+    </mesh>
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.035, 0]}>
+      <torusGeometry args={[7.22, 0.055, 10, 96]} />
+      <meshStandardMaterial color="#b7d5df" metalness={0.55} roughness={0.22} />
+    </mesh>
+  </>;
+}
+
 function Scene({ village, palette, selected, setSelected, snowfall, night }) {
   const houses = village.houses?.length ? village.houses : [
     { x: -2.3, z: -0.8, scale: 1.05, label: 'The Bakery' },
@@ -73,6 +120,7 @@ function Scene({ village, palette, selected, setSelected, snowfall, night }) {
       <meshStandardMaterial color="#c4d9dc" roughness={1} />
     </mesh>
     {houses.map((house, i) => <House key={house.label || i} position={[house.x, 0, house.z]} scale={house.scale || 1} palette={palette} label={house.label || 'Village home'} selected={selected === (house.label || 'Village home')} onSelect={setSelected} />)}
+    {(village.cats || []).map((cat, i) => <Cat key={cat.label || i} position={[cat.x ?? 0, 0, cat.z ?? 2.3]} scale={cat.scale || 1} color={cat.color || '#17191f'} label={cat.label || 'Cat'} selected={selected === (cat.label || 'Cat')} onSelect={setSelected} />)}
     {Array.from({ length: 10 }, (_, i) => {
       const angle = (i / 10) * Math.PI * 2;
       return <Tree key={i} position={[Math.cos(angle) * 4.2, 0, Math.sin(angle) * 3.7]} size={0.8 + (i % 3) * 0.12} />;
@@ -81,6 +129,7 @@ function Scene({ village, palette, selected, setSelected, snowfall, night }) {
     <Tree position={[3.3, 0, 2]} size={1.1} />
     <Sparkles count={snowfall ? 150 : 18} scale={[12, 7, 12]} size={snowfall ? 2.4 : 1.2} speed={snowfall ? 0.45 : 0.08} opacity={0.8} color="#ffffff" />
     <ContactShadows position={[0, -0.1, 0]} opacity={0.35} scale={14} blur={2.5} far={5} />
+    <GlassDome />
     <OrbitControls makeDefault minDistance={5} maxDistance={14} maxPolarAngle={Math.PI / 2.05} target={[0, 0.5, 0]} />
   </>;
 }
