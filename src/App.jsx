@@ -1,0 +1,160 @@
+import React, { useMemo, useState } from 'react';
+import { Snowflake, Sparkles, House, Trees, Sun, Moon, WandSparkles, RotateCcw, Send, ChevronDown, Lightbulb, Gift, CloudSnow } from 'lucide-react';
+import Village from './Village.jsx';
+
+const initialVillage = {
+  name: 'Everpine Village',
+  mood: 'A quiet alpine Christmas town',
+  houses: [
+    { x: -2.3, z: -0.8, scale: 1.05, label: 'The Bakery' },
+    { x: 0, z: -1.6, scale: 0.85, label: 'The Toy Shop' },
+    { x: 2.1, z: -0.5, scale: 1.1, label: 'The Cottage' }
+  ]
+};
+
+const paletteOptions = [
+  { id: 'classic', name: 'Classic Christmas', color: '#a34a43' },
+  { id: 'candy', name: 'Candy cane', color: '#d77991' },
+  { id: 'alpine', name: 'Alpine pine', color: '#557a69' },
+  { id: 'midnight', name: 'Midnight blue', color: '#536c9b' }
+];
+
+function localVillage(prompt) {
+  const lower = prompt.toLowerCase();
+  const name = prompt.trim().split(/[,!.]/)[0].slice(0, 32) || 'Everpine Village';
+  const palette = lower.includes('pink') || lower.includes('candy') ? 'candy'
+    : lower.includes('blue') || lower.includes('night') ? 'midnight'
+    : lower.includes('green') || lower.includes('forest') || lower.includes('alpine') ? 'alpine' : 'classic';
+  const count = lower.includes('many') || lower.includes('busy') || lower.includes('market') ? 5 : 3;
+  const labels = ['The Bakery', 'The Toy Shop', 'The Cocoa House', 'The Snow Lodge', 'The Bell Cottage'];
+  const positions = [[-2.5,-0.8],[0,-1.7],[2.4,-0.6],[-1.4,1.5],[1.6,1.7]];
+  return {
+    name: name.length > 3 ? name : 'Everpine Village',
+    mood: prompt,
+    palette,
+    houses: labels.slice(0, count).map((label, i) => ({ x: positions[i][0], z: positions[i][1], scale: i === 1 ? 0.86 : 1, label }))
+  };
+}
+
+export default function App() {
+  const [village, setVillage] = useState(initialVillage);
+  const [palette, setPalette] = useState('classic');
+  const [prompt, setPrompt] = useState('');
+  const [selected, setSelected] = useState('');
+  const [snowfall, setSnowfall] = useState(true);
+  const [night, setNight] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [chatInput, setChatInput] = useState('');
+  const [messages, setMessages] = useState([{ role: 'assistant', text: 'Hello! I’m Frost. Tell me the kind of Christmas village you want, or ask me for a decorating idea.' }]);
+  const [activeTab, setActiveTab] = useState('build');
+  const [notice, setNotice] = useState('');
+
+  const activePalette = useMemo(() => paletteOptions.find((item) => item.id === palette)?.name, [palette]);
+
+  async function generateVillage(event) {
+    event?.preventDefault();
+    if (!prompt.trim()) return;
+    setBusy(true);
+    setNotice('');
+    try {
+      const response = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'generate', prompt })
+      });
+      if (!response.ok) throw new Error('AI service unavailable');
+      const data = await response.json();
+      if (!data.village?.houses?.length) throw new Error('No village returned');
+      setVillage(data.village);
+      setPalette(data.village.palette || palette);
+      setSelected('');
+      setNotice('Your village has been generated.');
+    } catch {
+      const generated = localVillage(prompt);
+      setVillage(generated);
+      setPalette(generated.palette);
+      setSelected('');
+      setNotice('A village was created from your prompt. Add an AI key to enable richer AI-generated layouts.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function askFrost(event) {
+    event?.preventDefault();
+    const question = chatInput.trim();
+    if (!question) return;
+    setMessages((current) => [...current, { role: 'user', text: question }]);
+    setChatInput('');
+    try {
+      const response = await fetch('/api/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'chat', message: question, village })
+      });
+      const data = await response.json();
+      const answer = data.answer || 'Try adding a warm-lit bakery, a little market square, and a few decorated pine trees.';
+      setMessages((current) => [...current, { role: 'assistant', text: answer }]);
+    } catch {
+      setMessages((current) => [...current, { role: 'assistant', text: 'I’d start with warm window lights, a cocoa stand, and a decorated tree near the centre. Keep a little open space so the village feels calm.' }]);
+    }
+  }
+
+  function resetVillage() {
+    setVillage(initialVillage);
+    setPalette('classic');
+    setSelected('');
+    setNotice('Back to your original village.');
+  }
+
+  return <main className="app-shell">
+    <header className="topbar">
+      <a className="brand" href="#" aria-label="SnowGlobe home"><span className="brand-mark"><Snowflake size={19} /></span><span>snowglobe</span></a>
+      <div className="top-note"><span className="live-dot" /> YOUR LITTLE WINTER WORLD</div>
+      <button className="icon-button" onClick={() => setNight((value) => !value)} aria-label={night ? 'Switch to daytime' : 'Switch to night'}>{night ? <Moon size={18} /> : <Sun size={18} />}</button>
+    </header>
+
+    <section className="intro">
+      <div><p className="eyebrow">A WORLD OF YOUR OWN</p><h1>Make a little <em>Christmas magic.</em></h1><p className="intro-copy">Build a winter village, add your own festive touches, and watch it come to life.</p></div>
+      <div className="intro-stamp"><Sparkles size={17} /><span>Made for slow<br />winter moments</span></div>
+    </section>
+
+    <section className="workspace">
+      <div className="scene-panel">
+        <div className="scene-heading"><div><span className="scene-kicker">YOUR VILLAGE</span><h2>{village.name}</h2></div><span className="scene-status"><span className="live-dot" /> LIVE PREVIEW</span></div>
+        <div className="canvas-wrap"><Village village={village} palette={palette} selected={selected} setSelected={setSelected} snowfall={snowfall} night={night} />
+          <div className="canvas-tip"><RotateCcw size={13} /> Drag to look around · Scroll to zoom</div>
+          <div className="weather-pill"><CloudSnow size={14} /> {snowfall ? 'Snowing softly' : 'Clear skies'}</div>
+        </div>
+        <div className="scene-footer"><span><Trees size={15} /> {village.houses.length} cosy places</span><span><Gift size={15} /> {activePalette}</span><button onClick={resetVillage}><RotateCcw size={14} /> Reset village</button></div>
+      </div>
+
+      <aside className="control-panel">
+        <div className="tabs"><button className={activeTab === 'build' ? 'active' : ''} onClick={() => setActiveTab('build')}><WandSparkles size={15} /> Create</button><button className={activeTab === 'frost' ? 'active' : ''} onClick={() => setActiveTab('frost')}><Sparkles size={15} /> Ask Frost</button></div>
+        {activeTab === 'build' ? <div className="control-content">
+          <div className="section-title"><div><span className="eyebrow">01 / GENERATOR</span><h3>Dream it up</h3></div><span className="step-icon"><Sparkles size={17} /></span></div>
+          <p className="helper">Describe the Christmas village you have in mind. Frost will help shape the scene.</p>
+          <form onSubmit={generateVillage} className="generator-form">
+            <label htmlFor="village-prompt">Your village idea</label>
+            <textarea id="village-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="A cosy alpine village with a cocoa shop, warm lights and lots of pine trees..." rows={4} />
+            <button className="primary-button" disabled={busy || !prompt.trim()}>{busy ? 'Creating your village…' : <><Sparkles size={16} /> Generate my village</>}</button>
+          </form>
+          {notice && <p className="notice" role="status">{notice}</p>}
+          <div className="divider" />
+          <div className="section-title compact"><div><span className="eyebrow">02 / PERSONALISE</span><h3>Set the mood</h3></div></div>
+          <label className="field-label">Colour palette</label>
+          <div className="palette-grid">{paletteOptions.map((item) => <button key={item.id} className={palette === item.id ? 'palette-option chosen' : 'palette-option'} onClick={() => setPalette(item.id)} aria-pressed={palette === item.id}><span style={{ background: item.color }} /><span>{item.name}</span></button>)}</div>
+          <div className="toggle-row"><div className="toggle-copy"><CloudSnow size={17} /><span><strong>Snowfall</strong><small>Let it snow over your village</small></span></div><button className={snowfall ? 'switch on' : 'switch'} onClick={() => setSnowfall((value) => !value)} aria-label="Toggle snowfall" aria-pressed={snowfall}><span /></button></div>
+          <div className="toggle-row"><div className="toggle-copy">{night ? <Moon size={17} /> : <Sun size={17} />}<span><strong>Evening lights</strong><small>Switch between day and night</small></span></div><button className={night ? 'switch on' : 'switch'} onClick={() => setNight((value) => !value)} aria-label="Toggle evening lights" aria-pressed={night}><span /></button></div>
+          <div className="selection-note"><Lightbulb size={16} /><span>{selected ? <><strong>{selected}</strong> is selected in your village.</> : 'Tap a house in the scene to select it.'}</span></div>
+        </div> : <div className="frost-content">
+          <div className="frost-heading"><div className="frost-avatar"><Snowflake size={22} /></div><div><h3>Frost</h3><p>Your little Christmas companion</p></div><span className="online-label">HERE TO HELP</span></div>
+          <div className="chat-messages" aria-live="polite">{messages.map((message, index) => <div className={'chat-message ' + message.role} key={index}><span>{message.role === 'assistant' ? 'F' : 'You'}</span><p>{message.text}</p></div>)}</div>
+          <form className="chat-form" onSubmit={askFrost}><label htmlFor="frost-message">Ask Frost</label><div><input id="frost-message" value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="How should I decorate my village?" /><button aria-label="Send message" disabled={!chatInput.trim()}><Send size={16} /></button></div></form>
+          <div className="suggestions"><span>TRY ASKING</span><button onClick={() => setChatInput('Suggest a cosy village layout')}>Cosy layout</button><button onClick={() => setChatInput('What decorations should I add?')}>Decorations</button></div>
+        </div>}
+      </aside>
+    </section>
+    <footer className="footer"><span>SNOWGLOBE <span className="footer-star">✳</span> A SMALL PLACE FOR BIG CHRISTMAS FEELINGS</span><span>Built one snowflake at a time.</span></footer>
+  </main>;
+}
