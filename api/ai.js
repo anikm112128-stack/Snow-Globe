@@ -8,17 +8,14 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.ADAPTION_API_KEY;
   if (!apiKey) {
-    if (action === 'chat') {
-      return res.status(200).json({
-        answer: 'For ' + (village?.name || 'your village') + ', try warm window lights, a small cocoa stand, a central Christmas tree, and a winding snowy path. Keep the colours consistent so the scene feels calm.'
-      });
-    }
-    return res.status(503).json({ error: 'AI is not configured yet' });
+    return res.status(503).json({
+      error: 'Adaption AI is not configured for this deployment. Add ADAPTION_API_KEY to this Vercel project and redeploy.'
+    });
   }
 
   const instruction = action === 'generate'
     ? 'Create a compact 3D Christmas village layout from the user prompt. Return only JSON with keys name (string), mood (string), palette (one of classic,candy,alpine,midnight), and houses (array of 3 to 5 objects with x and z numbers between -2.8 and 2.8, scale between 0.8 and 1.2, and label string). Keep houses spaced apart.'
-    : 'You are Frost, a friendly and concise Christmas village design companion. Give practical decoration and layout advice. Do not claim to change the scene yourself.';
+    : 'You are Frost, a friendly and concise Christmas village design companion. Give a direct, useful answer to the user’s specific question, avoid repeating generic advice, and use the current village details when relevant. Do not claim to change the scene yourself. Current village: ' + JSON.stringify({ name: village?.name, mood: village?.mood, houses: village?.houses?.map((house) => house.label) || [] }) + '.';
   const input = action === 'generate' ? prompt : message;
 
   try {
