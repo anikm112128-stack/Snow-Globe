@@ -134,3 +134,7 @@ h1 em{color:#d8bc87;font-weight:500}
 button{cursor:pointer}
 button:disabled{cursor:not-allowed}
 @media(max-width:560px){.object-library{gap:6px}.object-library span{font-size:9px;padding:8px}}
+
+.prompt-help{margin:7px 0 2px;color:#8292a3;font-size:9px;line-height:1.5}
+.generator-form textarea:focus-visible,.chat-form input:focus-visible,.memory-form input:focus-visible,.memory-form textarea:focus-visible,.memory-form select:focus-visible{outline:2px solid #d6b77d;outline-offset:2px}
+.tabs button:focus-visible,.suggestions button:focus-visible,.share-note-button:focus-visible,.text-button:focus-visible,.scene-footer button:focus-visible{outline:2px solid #e8d2a8;outline-offset:3px}
