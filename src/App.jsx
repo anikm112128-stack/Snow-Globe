@@ -33,8 +33,8 @@ function localVillage(prompt) {
     ? [{ x: 0.15, z: 2.35, scale: 1, color: '#17191f', label: 'Black cat' }]
     : [];
   const objectRules = [
-    ['snowman', /\b(snowman|snow men)\b/i, -1.9, 2.5],
-    ['gift', /\b(gift|present|presents|gift box)\b/i, 2.1, 2.4],
+    ['snowman', /\b(snowman|snowmen|snow men)\b/i, -1.9, 2.5],
+    ['gift', /\b(gifts?|present|presents|gift box)\b/i, 2.1, 2.4],
     ['candy-cane', /\b(candy cane|candy canes)\b/i, -2.8, -2.1],
     ['lamp', /\b(lamp post|lamppost|street lamp)\b/i, 2.9, -2.1],
     ['reindeer', /\b(reindeer|deer)\b/i, 0.1, 2.9]
