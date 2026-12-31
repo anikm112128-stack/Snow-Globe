@@ -3,11 +3,27 @@ import { BookHeart, Gift, Heart, MessageCircle, Share2, Snowflake } from 'lucide
 
 const STORAGE_KEY = 'snowglobe-holiday-notes';
 
+const NOTE_TYPES = ['wish', 'dedication', 'memory'];
+
+function normalizeNote(note) {
+  if (!note || typeof note !== 'object' || typeof note.text !== 'string') return null;
+  const text = note.text.trim().slice(0, 500);
+  if (!text) return null;
+  return {
+    id: Number.isFinite(note.id) ? note.id : Date.now(),
+    type: NOTE_TYPES.includes(note.type) ? note.type : 'wish',
+    author: typeof note.author === 'string' ? note.author.slice(0, 48) : 'A friend',
+    text,
+    dedication: typeof note.dedication === 'string' ? note.dedication.slice(0, 80) : 'The whole village',
+    villageName: typeof note.villageName === 'string' ? note.villageName.slice(0, 32) : 'SnowGlobe'
+  };
+}
+
 function readSharedNote() {
-  if (!window.location.hash.startsWith('#note=')) return null;
+  const hash = window.location.hash;
+  if (!hash.startsWith('#note=') || hash.length > 4000) return null;
   try {
-    const note = JSON.parse(decodeURIComponent(window.location.hash.slice(6)));
-    return note && typeof note.text === 'string' ? note : null;
+    return normalizeNote(JSON.parse(decodeURIComponent(hash.slice(6))));
   } catch {
     return null;
   }
@@ -17,7 +33,14 @@ export default function HolidayNotes({ villageName, selected }) {
   const [type, setType] = useState('wish');
   const [author, setAuthor] = useState('');
   const [message, setMessage] = useState('');
-  const [notes, setNotes] = useState(() => { try { const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]'); return Array.isArray(saved) ? saved : []; } catch { return []; } });
+  const [notes, setNotes] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || '[]');
+      return Array.isArray(saved) ? saved.map(normalizeNote).filter(Boolean).slice(0, 30) : [];
+    } catch {
+      return [];
+    }
+  });
   const [sharedNote, setSharedNote] = useState(null);
   const [status, setStatus] = useState('');
 
@@ -39,14 +62,15 @@ export default function HolidayNotes({ villageName, selected }) {
       setStatus('Write a short message first.');
       return;
     }
-    const note = {
+    const note = normalizeNote({
       id: Date.now(),
       type,
       author: author.trim() || 'A friend',
       text: message.trim(),
       dedication: selected || 'The whole village',
       villageName
-    };
+    });
+    if (!note) return;
     setNotes((current) => [note, ...current].slice(0, 30));
     setMessage('');
     setStatus('Your note is saved on this device. Share its link with someone far away.');
