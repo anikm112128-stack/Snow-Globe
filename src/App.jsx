@@ -199,9 +199,9 @@ export default function App() {
           <div className="toggle-row"><div className="toggle-copy">{night ? <Moon size={17} /> : <Sun size={17} />}<span><strong>Evening lights</strong><small>Switch between day and night</small></span></div><button className={night ? 'switch on' : 'switch'} onClick={() => setNight((value) => !value)} aria-label="Toggle evening lights" aria-pressed={night}><span /></button></div>
           <div className="divider" />
           <div className="section-title compact"><div><span className="eyebrow">03 / OBJECT LIBRARY</span><h3>What's in the snow globe</h3></div></div>
-          <p className="helper">Ask the generator to add any of these 3D objects to your village.</p>
+          <p className="helper">The village includes these built-in and prompt-addable 3D models.</p>
           <div className="object-library">
-            {['Pine trees', 'Snow-covered houses', 'Black cats', 'Snowmen', 'Gift boxes', 'Candy canes', 'Street lamps', 'Reindeer'].map((item) => <span key={item}>{item}</span>)}
+            {['Pine trees', 'Houses and cottages', 'Cats', 'Snowmen', 'Gift boxes', 'Candy canes', 'Street lamps', 'Reindeer'].map((item) => <span key={item}>{item}</span>)}
           </div>
           <div className="selection-note"><Lightbulb size={16} /><span>{selected ? <><strong>{selected}</strong> is selected in your village.</> : 'Tap a house or festive object in the scene to select it.'}</span></div>
         </div> : <div className="frost-content">
