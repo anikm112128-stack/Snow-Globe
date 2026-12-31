@@ -32,12 +32,23 @@ function localVillage(prompt) {
   const cats = /\b(cat|kitten)\b/i.test(prompt)
     ? [{ x: 0.15, z: 2.35, scale: 1, color: '#17191f', label: 'Black cat' }]
     : [];
+  const objectRules = [
+    ['snowman', /\b(snowman|snow men)\b/i, -1.9, 2.5],
+    ['gift', /\b(gift|present|presents|gift box)\b/i, 2.1, 2.4],
+    ['candy-cane', /\b(candy cane|candy canes)\b/i, -2.8, -2.1],
+    ['lamp', /\b(lamp post|lamppost|street lamp)\b/i, 2.9, -2.1],
+    ['reindeer', /\b(reindeer|deer)\b/i, 0.1, 2.9]
+  ];
+  const decorations = objectRules.filter(([, pattern]) => pattern.test(prompt)).map(([type, , x, z]) => ({
+    type, x, z, scale: 1, label: type === 'candy-cane' ? 'Candy cane' : type[0].toUpperCase() + type.slice(1)
+  }));
   return {
     name: name.length > 3 ? name : 'Everpine Village',
     mood: prompt,
     palette,
     houses: labels.slice(0, count).map((label, i) => ({ x: positions[i][0], z: positions[i][1], scale: i === 1 ? 0.86 : 1, label })),
-    cats
+    cats,
+    decorations
   };
 }
 
@@ -77,12 +88,20 @@ export default function App() {
       if (!data.village?.houses?.length) throw new Error('No village returned');
       const asksForCat = /\b(cat|kitten)\b/i.test(prompt);
       const isAddRequest = /\b(add|also|include|put|place|bring)\b/i.test(prompt);
+      const localObjects = localVillage(prompt);
       const generatedVillage = {
         ...data.village,
         houses: isAddRequest && village.houses?.length ? village.houses : (data.village.houses || village.houses),
         cats: [
           ...(isAddRequest ? (village.cats || []) : []),
           ...(data.village.cats || [])
+        ],
+        decorations: [
+          ...(isAddRequest ? (village.decorations || []) : []),
+          ...(data.village.decorations || []),
+          ...localObjects.decorations.filter((item) =>
+            !(data.village.decorations || []).some((existing) => existing.type === item.type)
+          )
         ]
       };
       if (asksForCat && !generatedVillage.cats.length) {
@@ -97,6 +116,7 @@ export default function App() {
       if (/\b(add|also|include|put|place|bring)\b/i.test(prompt) && village.houses?.length) {
         generated.houses = village.houses;
         generated.cats = [...(village.cats || []), ...(generated.cats || [])];
+        generated.decorations = [...(village.decorations || []), ...(generated.decorations || [])];
       }
       setVillage(generated);
       setPalette(generated.palette);
@@ -177,7 +197,13 @@ export default function App() {
           <div className="palette-grid">{paletteOptions.map((item) => <button key={item.id} className={palette === item.id ? 'palette-option chosen' : 'palette-option'} onClick={() => setPalette(item.id)} aria-pressed={palette === item.id}><span style={{ background: item.color }} /><span>{item.name}</span></button>)}</div>
           <div className="toggle-row"><div className="toggle-copy"><CloudSnow size={17} /><span><strong>Snowfall</strong><small>Let it snow over your village</small></span></div><button className={snowfall ? 'switch on' : 'switch'} onClick={() => setSnowfall((value) => !value)} aria-label="Toggle snowfall" aria-pressed={snowfall}><span /></button></div>
           <div className="toggle-row"><div className="toggle-copy">{night ? <Moon size={17} /> : <Sun size={17} />}<span><strong>Evening lights</strong><small>Switch between day and night</small></span></div><button className={night ? 'switch on' : 'switch'} onClick={() => setNight((value) => !value)} aria-label="Toggle evening lights" aria-pressed={night}><span /></button></div>
-          <div className="selection-note"><Lightbulb size={16} /><span>{selected ? <><strong>{selected}</strong> is selected in your village.</> : 'Tap a house in the scene to select it.'}</span></div>
+          <div className="divider" />
+          <div className="section-title compact"><div><span className="eyebrow">03 / OBJECT LIBRARY</span><h3>What's in the snow globe</h3></div></div>
+          <p className="helper">Ask the generator to add any of these 3D objects to your village.</p>
+          <div className="object-library">
+            {['Pine trees', 'Snow-covered houses', 'Black cats', 'Snowmen', 'Gift boxes', 'Candy canes', 'Street lamps', 'Reindeer'].map((item) => <span key={item}>{item}</span>)}
+          </div>
+          <div className="selection-note"><Lightbulb size={16} /><span>{selected ? <><strong>{selected}</strong> is selected in your village.</> : 'Tap a house or festive object in the scene to select it.'}</span></div>
         </div> : <div className="frost-content">
           <div className="frost-heading"><div className="frost-avatar"><Snowflake size={22} /></div><div><h3>Frost</h3><p>Your little Christmas companion</p></div><span className="online-label">HERE TO HELP</span></div>
           <div className="chat-messages" aria-live="polite">{messages.map((message, index) => <div className={'chat-message ' + message.role} key={index}><span>{message.role === 'assistant' ? 'F' : 'You'}</span><p>{message.text}</p></div>)}</div>
