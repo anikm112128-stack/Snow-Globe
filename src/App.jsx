@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Snowflake, Sparkles, House, Trees, Sun, Moon, WandSparkles, RotateCcw, Send, ChevronDown, Lightbulb, Gift, CloudSnow } from 'lucide-react';
+import { Snowflake, Sparkles, Trees, Sun, Moon, WandSparkles, RotateCcw, Send, Lightbulb, Gift, CloudSnow } from 'lucide-react';
 import Village from './Village.jsx';
 import HolidayNotes from './HolidayNotes.jsx';
 
@@ -187,7 +187,8 @@ export default function App() {
           <p className="helper">Describe the Christmas village you have in mind. Frost will help shape the scene.</p>
           <form onSubmit={generateVillage} className="generator-form">
             <label htmlFor="village-prompt">Your village idea</label>
-            <textarea id="village-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="A cosy alpine village with a cocoa shop, warm lights and lots of pine trees..." rows={4} />
+            <textarea id="village-prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="A cosy alpine village with a cocoa shop, warm lights and lots of pine trees..." rows={4} maxLength={500} aria-describedby="prompt-help" />
+            <p className="prompt-help" id="prompt-help">Try: “Add a black cat beside the toy shop” or “Put a snowman near the entrance”.</p>
             <button className="primary-button" disabled={busy}>{busy ? 'Creating your village…' : <><Sparkles size={16} /> Generate my village</>}</button>
           </form>
           {notice && <p className="notice" role="status">{notice}</p>}
@@ -208,7 +209,7 @@ export default function App() {
           <div className="frost-heading"><div className="frost-avatar"><Snowflake size={22} /></div><div><h3>Frost</h3><p>Your little Christmas companion</p></div><span className="online-label">HERE TO HELP</span></div>
           <div className="chat-messages" aria-live="polite">{messages.map((message, index) => <div className={'chat-message ' + message.role} key={index}><span>{message.role === 'assistant' ? 'F' : 'You'}</span><p>{message.text}</p></div>)}</div>
           <form className="chat-form" onSubmit={askFrost}><label htmlFor="frost-message">Ask Frost</label><div><input id="frost-message" disabled={frostBusy} value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="How should I decorate my village?" /><button aria-label="Send message" disabled={frostBusy || !chatInput.trim()}><Send size={16} /></button></div>{frostBusy && <p className="notice" role="status">Frost is thinking…</p>}</form>
-          <div className="suggestions"><span>TRY ASKING</span><button onClick={() => setChatInput('Suggest a cosy village layout')}>Cosy layout</button><button onClick={() => setChatInput('What decorations should I add?')}>Decorations</button></div>
+          <div className="suggestions"><span>TRY ASKING</span><button type="button" onClick={() => setChatInput('Suggest a cosy village layout')}>Cosy layout</button><button type="button" onClick={() => setChatInput('What decorations should I add?')}>Decorations</button></div>
         </div>}
       </aside>
     </section>
