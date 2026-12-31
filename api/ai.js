@@ -1,3 +1,17 @@
+function cleanFrostReply(value) {
+  return value
+    .replace(/^\s{0,3}#{1,6}\s*/gm, '')
+    .replace(/^\s*\*\s+/gm, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1$2')
+    .replace(/`{1,3}/g, '')
+    .replace(/^\s*(?:Sure|Certainly|Absolutely|Of course|Great question|Happy to help)[,!\s.-]*/i, '')
+    .replace(/^\s*(?:Here(?:'s| is) (?:a|the) )?(?:quick|simple) (?:answer|breakdown|explanation):\s*/i, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
@@ -20,7 +34,7 @@ export default async function handler(req, res) {
 
   const instruction = action === 'generate'
     ? 'Edit the current 3D Christmas village according to the user request. Preserve existing houses and their positions when the user asks to add something; do not replace an existing village with more houses just because the request mentions a new object. Return only a JSON object with keys name (string), mood (string), palette (one of classic,candy,alpine,midnight), houses (array of 3 to 5 objects with x and z numbers between -2.8 and 2.8, scale between 0.8 and 1.2, and label string), cats (array of objects with x and z numbers between -3.5 and 3.5, scale between 0.5 and 1.2, color hex string, and label string), and decorations (array of objects with type chosen from snowman,gift,candy-cane,lamp,reindeer, x and z numbers between -3.5 and 3.5, scale between 0.7 and 1.2, and label string). If the user asks for a cat, include it in cats, not houses. If they ask for a snowman, gift/present, candy cane, street lamp or reindeer, include the matching type in decorations. Do not substitute houses for requested objects. Keep objects spaced apart. Current village: ' + JSON.stringify(village || {})
-    : 'You are Frost, a friendly and concise Christmas village design companion. Answer the user’s specific question directly with useful, varied advice. Use the current village details when relevant. Do not claim to change the scene yourself. Current village: ' + JSON.stringify({ name: village?.name, mood: village?.mood, houses: village?.houses?.map((house) => house.label) || [] }) + '.';
+    : 'You are Frost, a friendly, natural and concise Christmas village design companion. Answer the exact question directly with useful, specific advice. Do not use Markdown or formatting symbols: no # headings, asterisks, bold text, star bullets, or backticks. Do not begin with filler such as Sure, Certainly, Absolutely, Of course, Great question, or Here is a quick answer. Avoid generic praise, repeated greetings, unnecessary introductions, and sign-offs. Use short plain-text paragraphs or simple numbered steps only when useful. Vary your wording and do not repeat the same advice. Use current village details when relevant. Do not claim to change the scene yourself. Current village: ' + JSON.stringify({ name: village?.name, mood: village?.mood, houses: village?.houses?.map((house) => house.label) || [] }) + '.';
 
   try {
     // Model access is tied to each API key, so discover the models this key can use.
@@ -93,7 +107,7 @@ export default async function handler(req, res) {
       return res.status(502).json({ error: 'Adaption returned an empty answer. Check that the selected model supports chat completions.' });
     }
 
-    if (action === 'chat') return res.status(200).json({ answer: answer.trim(), model });
+    if (action === 'chat') return res.status(200).json({ answer: cleanFrostReply(answer), model });
 
     const jsonText = answer.trim().replace(/^\x60{3}(?:json)?\s*/i, '').replace(/\s*\x60{3}$/, '');
     let villageData;
