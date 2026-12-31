@@ -86,6 +86,51 @@ function Cat({ position, scale = 1, color = '#17191f', label, selected, onSelect
   </group>;
 }
 
+function FestiveObject({ item, selected, onSelect }) {
+  const type = item.type;
+  const color = item.color || '#c94d4d';
+  const label = item.label || type;
+  return <group position={[item.x ?? 0, 0, item.z ?? 0]} scale={item.scale || 1} onClick={(event) => { event.stopPropagation(); onSelect(label); }}>
+    {type === 'snowman' && <>
+      <mesh position={[0, 0.42, 0]} castShadow><sphereGeometry args={[0.38, 20, 16]} /><meshStandardMaterial color="#f5f7f7" roughness={0.9} /></mesh>
+      <mesh position={[0, 0.98, 0]} castShadow><sphereGeometry args={[0.27, 20, 16]} /><meshStandardMaterial color="#ffffff" roughness={0.85} /></mesh>
+      <mesh position={[0, 1.08, 0.24]}><coneGeometry args={[0.07, 0.28, 8]} /><meshStandardMaterial color="#e78a42" /></mesh>
+      {[-0.1, 0.1].map((x) => <mesh key={x} position={[x, 1.08, 0.22]}><sphereGeometry args={[0.035, 8, 8]} /><meshStandardMaterial color="#202b36" /></mesh>)}
+      <mesh position={[0, 1.3, 0]}><cylinderGeometry args={[0.24, 0.24, 0.12, 16]} /><meshStandardMaterial color="#293746" /></mesh>
+      <mesh position={[0, 1.48, 0]}><cylinderGeometry args={[0.16, 0.2, 0.28, 16]} /><meshStandardMaterial color="#293746" /></mesh>
+      <mesh position={[0, 0.78, 0.25]}><torusGeometry args={[0.25, 0.055, 8, 24]} /><meshStandardMaterial color="#b9474b" /></mesh>
+    </>}
+    {type === 'gift' && <>
+      <mesh position={[0, 0.28, 0]} castShadow><boxGeometry args={[0.72, 0.56, 0.68]} /><meshStandardMaterial color={color} roughness={0.65} /></mesh>
+      <mesh position={[0, 0.29, 0.01]}><boxGeometry args={[0.12, 0.58, 0.7]} /><meshStandardMaterial color="#f5d17d" /></mesh>
+      <mesh position={[0, 0.29, 0]}><boxGeometry args={[0.74, 0.58, 0.12]} /><meshStandardMaterial color="#f5d17d" /></mesh>
+      <mesh position={[-0.11, 0.62, 0]} rotation={[0, 0, -0.4]}><torusGeometry args={[0.15, 0.045, 8, 16]} /><meshStandardMaterial color="#f5d17d" /></mesh>
+      <mesh position={[0.11, 0.62, 0]} rotation={[0, 0, 0.4]}><torusGeometry args={[0.15, 0.045, 8, 16]} /><meshStandardMaterial color="#f5d17d" /></mesh>
+    </>}
+    {type === 'candy-cane' && <>
+      <mesh position={[0, 0.72, 0]}><cylinderGeometry args={[0.075, 0.075, 1.35, 12]} /><meshStandardMaterial color="#fffaf1" /></mesh>
+      <mesh position={[0.22, 1.37, 0]}><sphereGeometry args={[0.22, 12, 12]} /><meshStandardMaterial color="#fffaf1" /></mesh>
+      <mesh position={[0.37, 1.5, 0]}><sphereGeometry args={[0.17, 12, 12]} /><meshStandardMaterial color="#fffaf1" /></mesh>
+      {[-0.3, 0.15, 0.6, 1.05].map((y) => <mesh key={y} position={[0, y, 0.078]} rotation={[0, 0, 0.55]}><boxGeometry args={[0.16, 0.09, 0.025]} /><meshStandardMaterial color="#c84d50" /></mesh>)}
+    </>}
+    {type === 'lamp' && <>
+      <mesh position={[0, 1.05, 0]}><cylinderGeometry args={[0.055, 0.075, 2.1, 10]} /><meshStandardMaterial color="#293746" metalness={0.65} roughness={0.3} /></mesh>
+      <mesh position={[0, 2.12, 0]}><boxGeometry args={[0.48, 0.08, 0.48]} /><meshStandardMaterial color="#293746" metalness={0.6} /></mesh>
+      <mesh position={[0, 1.82, 0]}><cylinderGeometry args={[0.2, 0.16, 0.42, 8]} /><meshStandardMaterial color="#f7d995" emissive="#f5c96d" emissiveIntensity={1.2} transparent opacity={0.9} /></mesh>
+      <pointLight position={[0, 1.85, 0]} color="#ffd88d" intensity={0.7} distance={3} />
+    </>}
+    {type === 'reindeer' && <>
+      <mesh position={[0, 0.62, 0]} scale={[0.62, 0.34, 0.28]} castShadow><sphereGeometry args={[1, 16, 12]} /><meshStandardMaterial color="#8b5a3d" /></mesh>
+      <mesh position={[0.48, 1.02, 0]} scale={[0.24, 0.3, 0.23]}><sphereGeometry args={[1, 16, 12]} /><meshStandardMaterial color="#8b5a3d" /></mesh>
+      <mesh position={[0.69, 0.99, 0.13]}><sphereGeometry args={[0.07, 10, 10]} /><meshStandardMaterial color="#d34d50" emissive="#8e252a" emissiveIntensity={0.35} /></mesh>
+      {[[-0.35, 0.22], [0.3, 0.22]].map(([x, z]) => <mesh key={x} position={[x, 0.22, z]}><cylinderGeometry args={[0.055, 0.065, 0.42, 8]} /><meshStandardMaterial color="#70452f" /></mesh>)}
+      <mesh position={[0.4, 1.35, 0]} rotation={[0, 0, -0.4]}><cylinderGeometry args={[0.035, 0.045, 0.55, 7]} /><meshStandardMaterial color="#70452f" /></mesh>
+      {[-0.16, 0.12].map((x) => <mesh key={x} position={[0.4 + x, 1.58, 0]} rotation={[0, 0, x < 0 ? 0.6 : -0.6]}><cylinderGeometry args={[0.025, 0.035, 0.36, 6]} /><meshStandardMaterial color="#70452f" /></mesh>)}
+    </>}
+    {selected && <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[0.65, 0.75, 32]} /><meshBasicMaterial color="#f5c978" /></mesh>}
+  </group>;
+}
+
 function GlassDome() {
   return <>
     <mesh position={[0, 0.02, 0]} renderOrder={2}>
@@ -121,6 +166,7 @@ function Scene({ village, palette, selected, setSelected, snowfall, night }) {
     </mesh>
     {houses.map((house, i) => <House key={house.label || i} position={[house.x, 0, house.z]} scale={house.scale || 1} palette={palette} label={house.label || 'Village home'} selected={selected === (house.label || 'Village home')} onSelect={setSelected} />)}
     {(village.cats || []).map((cat, i) => <Cat key={cat.label || i} position={[cat.x ?? 0, 0, cat.z ?? 2.3]} scale={cat.scale || 1} color={cat.color || '#17191f'} label={cat.label || 'Cat'} selected={selected === (cat.label || 'Cat')} onSelect={setSelected} />)}
+    {(village.decorations || []).map((item, i) => <FestiveObject key={item.id || item.label || item.type + i} item={item} selected={selected === (item.label || item.type)} onSelect={setSelected} />)}
     {Array.from({ length: 10 }, (_, i) => {
       const angle = (i / 10) * Math.PI * 2;
       return <Tree key={i} position={[Math.cos(angle) * 4.2, 0, Math.sin(angle) * 3.7]} size={0.8 + (i % 3) * 0.12} />;
